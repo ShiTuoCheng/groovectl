@@ -24,6 +24,12 @@
     "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
+  "exports": {
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    }
+  },
   "bin": {
     "groovectl": "dist/bin/groovectl.js"
   },
