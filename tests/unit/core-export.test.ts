@@ -54,7 +54,11 @@ describe("groovectl/core subpath export", () => {
     const externalSpecifiers = collectStaticImports(
       resolve(distRoot, "core.js"),
     );
-    expect([...externalSpecifiers].sort()).toEqual(["cheerio", "zod"]);
+    expect([...externalSpecifiers].sort()).toEqual([
+      "css-select",
+      "htmlparser2",
+      "zod",
+    ]);
     for (const specifier of externalSpecifiers) {
       expect(specifier.startsWith("node:")).toBe(false);
     }

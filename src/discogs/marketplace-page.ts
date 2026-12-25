@@ -1,4 +1,5 @@
-import { load } from "cheerio";
+import { is, selectAll, selectOne } from "css-select";
+import { ElementType, parseDocument } from "htmlparser2";
 
 import { AppError } from "../errors/app-error.js";
 import {
@@ -14,6 +15,24 @@ export interface MarketplacePage {
   total: number;
 }
 
+type DomDocument = ReturnType<typeof parseDocument>;
+type DomNode = DomDocument["children"][number];
+type DomElement = Extract<DomNode, { attribs: Record<string, string> }>;
+
+function findOne(
+  selector: string,
+  root: DomDocument | DomElement,
+): DomElement | null {
+  return selectOne<DomNode, DomElement>(selector, root);
+}
+
+function findAll(
+  selector: string,
+  root: DomDocument | DomElement,
+): DomElement[] {
+  return selectAll<DomNode, DomElement>(selector, root);
+}
+
 export function gradeRank(value: string | null): number {
   return mediaGrades.findIndex(
     (grade) => mediaConditionLabels[grade] === value,
@@ -26,28 +45,26 @@ export function parseMarketplacePage(
   sourceUrl: string,
   source: "web" | "html",
 ): MarketplacePage {
-  const $ = load(html);
+  const doc = parseDocument(html);
   const clean = (value: string) => value.replace(/\s+/gu, " ").trim();
-  const pagination = clean($(".pagination_total").first().text()).replaceAll(
-    ",",
-    "",
-  );
+  const paginationNode = findOne(".pagination_total", doc);
+  const pagination = clean(
+    paginationNode === null ? "" : extractText(paginationNode),
+  ).replaceAll(",", "");
   const range = /^(\d+)\s*[–-]\s*(\d+)\s+of\s+(\d+)$/u.exec(pagination);
   const zero = /^(?:0|0\s+of\s+0|0\s*[–-]\s*0\s+of\s+0)$/u.test(pagination);
   const releasePath = new RegExp(
     `^/(?:sell/release|release)/${String(releaseId)}(?:-|/|$)`,
     "u",
   );
-  const pageMatches = $("a[href]")
-    .toArray()
-    .some((link) => {
-      const url = parseDiscogsUrl($(link).attr("href"));
-      return (
-        url !== undefined &&
-        url.origin === "https://www.discogs.com" &&
-        releasePath.test(url.pathname)
-      );
-    });
+  const pageMatches = findAll("a[href]", doc).some((link) => {
+    const url = parseDiscogsUrl(attr(link, "href"));
+    return (
+      url !== undefined &&
+      url.origin === "https://www.discogs.com" &&
+      releasePath.test(url.pathname)
+    );
+  });
   // PJAX fragments omit the profile heading. Validate release links, row IDs,
   // pagination, and row counts rather than requiring a full document shell.
   if (!pageMatches || (!range && !zero)) {
@@ -66,27 +83,33 @@ export function parseMarketplacePage(
   const items: MarketplaceOffer[] = [];
   const seen = new Set<number>();
   const readAt = new Date().toISOString();
-  for (const row of $("tr[data-release-id]").toArray()) {
-    const item = $(row);
-    if (item.attr("data-release-id") !== String(releaseId)) throw invalidPage();
-    const href = item.find("a.item_description_title").attr("href");
+  for (const row of findAll("tr[data-release-id]", doc)) {
+    if (attr(row, "data-release-id") !== String(releaseId)) throw invalidPage();
+    const titleLink = findOne("a.item_description_title", row);
+    const href = titleLink === null ? undefined : attr(titleLink, "href");
     const url = parseDiscogsUrl(href);
     const idText =
       url === undefined
         ? undefined
         : /^\/sell\/item\/(\d+)$/u.exec(url.pathname)?.[1];
     const id = Number(idText);
-    const priceNode = item.find(".item_price .price").first();
-    const priceText = priceNode.attr("data-pricevalue") ?? "";
-    const currency = priceNode.attr("data-currency") ?? "";
+    const priceNode = findOne(".item_price .price", row);
+    const priceText =
+      priceNode === null ? "" : (attr(priceNode, "data-pricevalue") ?? "");
+    const currency =
+      priceNode === null ? "" : (attr(priceNode, "data-currency") ?? "");
     const price = Number(priceText);
-    const conditionNode = item.find(".item_condition").clone();
-    conditionNode
-      .find(".mplabel, .has-tooltip, .item_sleeve_condition")
-      .remove();
-    const condition = clean(conditionNode.text());
-    const sellerNode = item.find('.seller_info a[href^="/seller/"]').first();
-    const seller = clean(sellerNode.text());
+    const conditionNode = findOne(".item_condition", row);
+    const condition = clean(
+      conditionNode === null
+        ? ""
+        : extractText(
+            conditionNode,
+            ".mplabel, .has-tooltip, .item_sleeve_condition",
+          ),
+    );
+    const sellerNode = findOne('.seller_info a[href^="/seller/"]', row);
+    const seller = clean(sellerNode === null ? "" : extractText(sellerNode));
     if (
       url === undefined ||
       url.origin !== "https://www.discogs.com" ||
@@ -102,16 +125,15 @@ export function parseMarketplacePage(
     )
       throw invalidPage();
     seen.add(id);
-    const ratingText = item
-      .find(".seller_info strong")
-      .toArray()
-      .map((node) => clean($(node).text()))
+    const ratingText = findAll(".seller_info strong", row)
+      .map((node) => clean(extractText(node)))
       .find((text) => /^\d+(?:\.\d+)?%$/u.test(text));
     const rating =
       ratingText === undefined ? null : Number(ratingText.slice(0, -1));
     if (rating !== null && rating > 100) throw invalidPage();
+    const feedbackNode = findOne('a[href^="/sell/seller_feedback/"]', row);
     const feedbackText = clean(
-      item.find('a[href^="/sell/seller_feedback/"]').first().text(),
+      feedbackNode === null ? "" : extractText(feedbackNode),
     );
     const feedback = /^(\d[\d,]*)\s+ratings?$/u.exec(feedbackText)?.[1];
     const feedbackCount =
@@ -120,26 +142,27 @@ export function parseMarketplacePage(
       throw invalidPage();
     }
     const shipsFrom =
-      item
-        .find(".seller_info li")
-        .toArray()
-        .map((node) => clean($(node).text()))
+      findAll(".seller_info li", row)
+        .map((node) => clean(extractText(node)))
         .find((text) => text.startsWith("Ships From:"))
         ?.slice("Ships From:".length)
         .trim() || null;
+    const sleeveNode = findOne(".item_sleeve_condition", row);
+    const commentNodes = findAll(
+      ".item_description > p.hide_mobile:not(.label_and_cat)",
+      row,
+    );
+    const shippingNode = findOne(".item_price .item_shipping", row);
+    const cartNodes = findAll(".item_add_to_cart", row);
     items.push({
       id,
       releaseId,
       price: { value: price, currency },
       condition,
       sleeveCondition:
-        clean(item.find(".item_sleeve_condition").first().text()) || null,
+        clean(sleeveNode === null ? "" : extractText(sleeveNode)) || null,
       comments:
-        clean(
-          item
-            .find(".item_description > p.hide_mobile:not(.label_and_cat)")
-            .text(),
-        ) || null,
+        clean(commentNodes.map((node) => extractText(node)).join("")) || null,
       shipsFrom,
       seller: {
         username: seller,
@@ -147,9 +170,9 @@ export function parseMarketplacePage(
         feedbackCount,
       },
       shippingText:
-        clean(item.find(".item_price .item_shipping").first().text()) || null,
+        clean(shippingNode === null ? "" : extractText(shippingNode)) || null,
       availability: /Unavailable in /u.test(
-        clean(item.find(".item_add_to_cart").text()),
+        clean(cartNodes.map((node) => extractText(node)).join("")),
       )
         ? "unavailable"
         : "listed",
@@ -161,6 +184,33 @@ export function parseMarketplacePage(
   }
   if (items.length !== (total === 0 ? 0 : end - start + 1)) throw invalidPage();
   return { items, start, end, total };
+}
+
+function attr(element: DomElement, name: string): string | undefined {
+  return element.attribs[name];
+}
+
+function extractText(node: DomNode, excludeSelector?: string): string {
+  if (
+    node.type === ElementType.ElementType.Text &&
+    "data" in node &&
+    typeof node.data === "string"
+  ) {
+    return node.data;
+  }
+  if ("children" in node && Array.isArray(node.children)) {
+    if (
+      excludeSelector !== undefined &&
+      "attribs" in node &&
+      is(node, excludeSelector)
+    ) {
+      return "";
+    }
+    return node.children
+      .map((child) => extractText(child, excludeSelector))
+      .join("");
+  }
+  return "";
 }
 
 function parseDiscogsUrl(href: string | undefined): URL | undefined {

@@ -2,7 +2,7 @@
  * Pure Web-standard core entry point (`groovectl/core`).
  *
  * Exports Discogs API client, domain services, Zod schemas, types, and the
- * Cheerio-based Marketplace HTML parser without pulling in Node-only CLI,
+ * Marketplace HTML parser without pulling in Node-only CLI,
  * filesystem, or OS keyring modules. Safe for Cloudflare Workers, Deno, Bun,
  * browsers, and Node.js runtimes.
  */
