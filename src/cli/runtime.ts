@@ -45,7 +45,11 @@ export class CliRuntime {
     this.errorFormat = dependencies.errorFormat ?? "text";
     this.#fetch = dependencies.fetch;
     this.#stderr = dependencies.stderr ?? process.stderr;
-    this.keyring = dependencies.keyring ?? new NativeKeyring();
+    this.keyring =
+      dependencies.keyring ??
+      (shouldDisableKeyringInTest(this.env)
+        ? emptyKeyring
+        : new NativeKeyring());
     this.interactive =
       dependencies.interactive ?? (process.stdin.isTTY && process.stderr.isTTY);
     this.confirm = dependencies.confirm ?? promptForConfirmation;
@@ -121,4 +125,19 @@ function resolveBaseUrl(env: NodeJS.ProcessEnv): string {
     });
   }
   return override;
+}
+
+const emptyKeyring: Keyring = {
+  get: () => Promise.resolve(undefined),
+  set: () => Promise.resolve(),
+  delete: () => Promise.resolve(false),
+};
+
+function shouldDisableKeyringInTest(env: NodeJS.ProcessEnv): boolean {
+  if (env.NODE_ENV !== "test") return false;
+  return (
+    env.GROOVECTL_DISABLE_KEYRING === "1" ||
+    env.GROOVECTL_API_BASE_URL !== undefined ||
+    env.CRATEFLOW_API_BASE_URL !== undefined
+  );
 }

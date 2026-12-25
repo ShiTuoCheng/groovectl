@@ -40,6 +40,11 @@ async function invoke(args: string[], overrides: RuntimeDependencies = {}) {
         GROOVECTL_CONFIG_DIR: directory,
       },
       interactive: false,
+      keyring: {
+        get: () => Promise.resolve(undefined),
+        set: () => Promise.resolve(),
+        delete: () => Promise.resolve(false),
+      },
       ...overrides,
     },
   );

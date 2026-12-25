@@ -90,6 +90,11 @@ async function invoke(
       },
       interactive: false,
       fetch,
+      keyring: {
+        get: () => Promise.resolve(undefined),
+        set: () => Promise.resolve(),
+        delete: () => Promise.resolve(false),
+      },
       ...extra,
     },
   );

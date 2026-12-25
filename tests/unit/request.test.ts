@@ -197,4 +197,35 @@ describe("requestJson", () => {
     expect(diagnostics[0]).toBe("GET https://api.discogs.com/database/search");
     expect(diagnostics.join("\n")).not.toContain("secret");
   });
+
+  it("cancels non-OK response bodies and ignores blank Retry-After headers", async () => {
+    const cancel = vi.fn(() => Promise.resolve());
+    const body = { cancel } as unknown as ReadableStream<Uint8Array>;
+    const response = {
+      ok: false,
+      status: 429,
+      headers: new Headers({ "retry-after": "   " }),
+      body,
+    } as unknown as Response;
+    const fetch = vi.fn<typeof globalThis.fetch>(() =>
+      Promise.resolve(response),
+    );
+    const sleep = vi.fn<(milliseconds: number) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+
+    await expect(
+      requestJson(
+        new URL("https://api.discogs.com/test"),
+        { method: "GET" },
+        { fetch, maxRetries: 2, sleep },
+      ),
+    ).rejects.toMatchObject({
+      code: "GROOVECTL_RATE_LIMITED",
+      httpStatus: 429,
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(sleep).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 });

@@ -88,6 +88,37 @@ try {
     throw new Error(
       "installed CLI did not expose the expected command name and commands",
     );
+  const coreSmokePath = join(installDirectory, "smoke-core.mjs");
+  writeFileSync(
+    coreSmokePath,
+    [
+      'import * as core from "groovectl/core";',
+      "const required = [",
+      '  "DiscogsClient",',
+      '  "DatabaseService",',
+      '  "CollectionService",',
+      '  "WantlistService",',
+      '  "UserService",',
+      '  "MarketplaceService",',
+      '  "AppError",',
+      '  "parseMarketplacePage",',
+      '  "normalizeMediaCondition",',
+      "];",
+      "for (const key of required) {",
+      '  if (typeof core[key] !== "function") {',
+      '    throw new Error("Missing export: " + key);',
+      "  }",
+      "}",
+      'process.stdout.write("core-ok\\n");',
+      "",
+    ].join("\n"),
+  );
+  const coreSmoke = execFileSync(process.execPath, [coreSmokePath], {
+    cwd: installDirectory,
+    encoding: "utf8",
+  });
+  if (!coreSmoke.includes("core-ok"))
+    throw new Error("installed package did not expose groovectl/core exports");
   process.stdout.write("Pack/install smoke test passed.\n");
 } finally {
   rmSync(packDirectory, { recursive: true, force: true });

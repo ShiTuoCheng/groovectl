@@ -168,4 +168,45 @@ describe("DatabaseService", () => {
       new URL("https://api.discogs.com/releases/249504?curr_abbr=USD"),
     );
   });
+
+  it("tolerates blank or non-RFC URL entries in artist and label responses", async () => {
+    const client = new DiscogsClient({
+      userAgent: "Groovectl/test",
+      fetch: (input) => {
+        const url =
+          input instanceof URL
+            ? input
+            : new URL(input instanceof Request ? input.url : input);
+        if (url.pathname === "/artists/45") {
+          return Promise.resolve(
+            Response.json({
+              id: 45,
+              name: "Traffic",
+              resource_url: "https://api.discogs.com/artists/45",
+              uri: "/artist/45",
+              urls: ["", "  ", "www.example.com", "https://discogs.com"],
+            }),
+          );
+        }
+        return Promise.resolve(
+          Response.json({
+            id: 1,
+            name: "Island Records",
+            resource_url: "https://api.discogs.com/labels/1",
+            uri: "/label/1",
+            urls: ["", "islandrecords.co.uk"],
+          }),
+        );
+      },
+    });
+    const service = new DatabaseService(client);
+    await expect(service.getArtist(45)).resolves.toMatchObject({
+      id: 45,
+      urls: ["www.example.com", "https://discogs.com"],
+    });
+    await expect(service.getLabel(1)).resolves.toMatchObject({
+      id: 1,
+      urls: ["islandrecords.co.uk"],
+    });
+  });
 });

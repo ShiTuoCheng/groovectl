@@ -50,6 +50,7 @@ export async function requestJson(
       );
 
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         const retryDelay = delayForResponse(
           response,
           attempt,
@@ -65,7 +66,10 @@ export async function requestJson(
       }
 
       try {
-        if (response.status === 204) return undefined;
+        if (response.status === 204) {
+          await response.body?.cancel().catch(() => undefined);
+          return undefined;
+        }
         const text = await response.text();
         if (text.length === 0) return undefined;
         return JSON.parse(text) as unknown;
@@ -114,7 +118,7 @@ function delayForResponse(
 }
 
 function parseRetryAfter(value: string | null): number | undefined {
-  if (value === null) return undefined;
+  if (value === null || value.trim().length === 0) return undefined;
   const seconds = Number(value);
   if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
   const date = Date.parse(value);

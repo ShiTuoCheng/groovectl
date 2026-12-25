@@ -88,6 +88,11 @@ async function invoke(
       },
       interactive: false,
       fetch,
+      keyring: {
+        get: () => Promise.resolve(undefined),
+        set: () => Promise.resolve(),
+        delete: () => Promise.resolve(false),
+      },
       ...extra,
     },
   );
@@ -341,6 +346,7 @@ describe("Pressing filters, release ratings, collection folders/fields/notes, us
               year: 1959,
               resource_url: "https://api.discogs.com/releases/7",
               artists: [{ name: "Miles Davis" }],
+              formats: [{ name: "Vinyl", descriptions: ["LP", "Album"] }],
               labels: [{ name: "Columbia", catno: "CL 1355" }],
             },
           },
@@ -356,6 +362,7 @@ describe("Pressing filters, release ratings, collection folders/fields/notes, us
               year: 1959,
               resource_url: "https://api.discogs.com/releases/8",
               artists: [{ name: "Dave Brubeck" }],
+              formats: [{ name: "CD", descriptions: ["Album"] }],
               labels: [{ name: "Columbia", catno: "CL 1397" }],
             },
           },
@@ -525,6 +532,25 @@ describe("Pressing filters, release ratings, collection folders/fields/notes, us
     );
     expect(colQuery.code).toBe(0);
     expect(JSON.parse(colQuery.stdout)).toMatchObject([{ id: 7 }]);
+
+    const colFormatQuery = await invoke(
+      ["collection", "list", "--query", "Vinyl", "--json"],
+      handlers,
+    );
+    expect(colFormatQuery.code).toBe(0);
+    expect(JSON.parse(colFormatQuery.stdout)).toMatchObject([{ id: 7 }]);
+
+    const moveZero = await invoke(
+      ["collection", "update", "1", "7", "42", "--move-to", "0"],
+      handlers,
+    );
+    expect(moveZero.code).toBe(2);
+
+    const noteZeroFolder = await invoke(
+      ["collection", "note", "set", "0", "7", "42", "1", "VG+"],
+      handlers,
+    );
+    expect(noteZeroFolder.code).toBe(2);
 
     const wantQuery = await invoke(
       ["wantlist", "list", "--query", "BLP 1577", "--json"],

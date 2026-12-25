@@ -233,8 +233,9 @@ describe("groovectl CLI", () => {
   });
 
   it("gets an anonymous release as JSON", async () => {
+    const authHeaders: Array<string | undefined> = [];
     const server = createServer((request, response) => {
-      expect(request.headers.authorization).toBeUndefined();
+      authHeaders.push(request.headers.authorization);
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify({
@@ -258,6 +259,7 @@ describe("groovectl CLI", () => {
       },
     );
 
+    expect(authHeaders).toEqual([undefined]);
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       id: 7,
@@ -369,9 +371,10 @@ describe("groovectl CLI", () => {
   });
 
   it("gets a public master without authentication", async () => {
+    const seen: Array<{ url: string | undefined; auth: string | undefined }> =
+      [];
     const server = createServer((request, response) => {
-      expect(request.url).toBe("/masters/1");
-      expect(request.headers.authorization).toBeUndefined();
+      seen.push({ url: request.url, auth: request.headers.authorization });
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify({
@@ -393,6 +396,7 @@ describe("groovectl CLI", () => {
       NODE_ENV: "test",
       GROOVECTL_API_BASE_URL: `http://127.0.0.1:${String(address.port)}`,
     });
+    expect(seen).toEqual([{ url: "/masters/1", auth: undefined }]);
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       id: 1,
@@ -573,9 +577,11 @@ async function runCli(
   env: NodeJS.ProcessEnv = {},
   input?: string,
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  const childEnv: NodeJS.ProcessEnv = { ...process.env };
+  delete childEnv.DISCOGS_TOKEN;
   const child = spawn(process.execPath, ["dist/bin/groovectl.js", ...args], {
     cwd: process.cwd(),
-    env: { ...process.env, ...env },
+    env: { ...childEnv, GROOVECTL_DISABLE_KEYRING: "1", ...env },
     stdio: ["pipe", "pipe", "pipe"],
   });
 

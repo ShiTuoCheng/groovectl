@@ -351,7 +351,7 @@ export function createCollectionCommand(
       .description(
         "Set a custom field or note value on one collection instance (use `collection fields` to find field IDs).",
       )
-      .argument("<folder-id>", "Current folder ID", nonNegativeInteger)
+      .argument("<folder-id>", "Current folder ID", positiveInteger)
       .argument("<release-id>", "Discogs release ID", positiveInteger)
       .argument("<instance-id>", "Collection instance ID", positiveInteger)
       .argument("<field-id>", "Custom field ID", positiveInteger)
@@ -553,12 +553,12 @@ export function createCollectionCommand(
     collection
       .command("update")
       .description("Update one collection instance.")
-      .argument("<folder-id>", "Current folder ID", nonNegativeInteger)
+      .argument("<folder-id>", "Current folder ID", positiveInteger)
       .argument("<release-id>", "Discogs release ID", positiveInteger)
       .argument("<instance-id>", "Collection instance ID", positiveInteger),
   )
     .option("--rating <rating>", "Rating from 0 to 5", rating)
-    .option("--move-to <folder-id>", "Move to folder ID", nonNegativeInteger)
+    .option("--move-to <folder-id>", "Move to folder ID", positiveInteger)
     .option("--dry-run", "Show the intended change without writing.")
     .action(
       async (
@@ -606,7 +606,7 @@ export function createCollectionCommand(
     collection
       .command("remove")
       .description("Remove one collection instance.")
-      .argument("<folder-id>", "Current folder ID", nonNegativeInteger)
+      .argument("<folder-id>", "Current folder ID", positiveInteger)
       .argument("<release-id>", "Discogs release ID", positiveInteger)
       .argument("<instance-id>", "Collection instance ID", positiveInteger),
   )
@@ -702,13 +702,14 @@ async function* filterCollectionItems(
   items: AsyncIterable<CollectionItem>,
   query: string,
 ): AsyncGenerator<CollectionItem> {
-  const needle = query.toLowerCase();
+  const needle = query.trim().toLowerCase();
   for await (const item of items) {
     const haystack = [
       item.title,
       ...item.artists,
       ...item.labels,
       ...item.catalogNumbers,
+      ...item.formats,
       ...item.notes.map((note) => note.value),
     ]
       .join(" ")

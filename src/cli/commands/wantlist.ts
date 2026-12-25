@@ -292,13 +292,14 @@ async function* filterWantlistItems(
   items: AsyncIterable<WantlistItem>,
   query: string,
 ): AsyncGenerator<WantlistItem> {
-  const needle = query.toLowerCase();
+  const needle = query.trim().toLowerCase();
   for await (const item of items) {
     const haystack = [
       item.title,
       ...item.artists,
       ...item.labels,
       ...item.catalogNumbers,
+      ...item.formats,
       item.notes ?? "",
     ]
       .join(" ")

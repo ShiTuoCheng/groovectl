@@ -3,6 +3,10 @@ import { z } from "zod";
 import { paginationSchema } from "./schemas.js";
 
 const artistCreditSchema = z.object({ name: z.string() });
+const looseUrlListSchema = z
+  .array(z.string())
+  .default([])
+  .transform((urls) => urls.map((url) => url.trim()).filter(Boolean));
 
 export const masterSchema = z.object({
   id: z.number().int().positive(),
@@ -51,7 +55,7 @@ export const artistSchema = z.object({
   profile: z.string().optional(),
   resource_url: z.url(),
   uri: z.string(),
-  urls: z.array(z.url()).default([]),
+  urls: looseUrlListSchema,
   namevariations: z.array(z.string()).default([]),
 });
 
@@ -78,7 +82,7 @@ export const labelSchema = z.object({
   contact_info: z.string().optional(),
   resource_url: z.url(),
   uri: z.string(),
-  urls: z.array(z.url()).default([]),
+  urls: looseUrlListSchema,
   parent_label: z
     .object({ id: z.number().int().positive(), name: z.string() })
     .nullable()
