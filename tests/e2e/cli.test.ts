@@ -39,7 +39,7 @@ describe("groovectl CLI", () => {
         ["version", "--json"],
       );
       expect(stderr).toBe("");
-      expect(JSON.parse(stdout)).toMatchObject({ version: "0.2.0" });
+      expect(JSON.parse(stdout)).toMatchObject({ version: "0.3.0" });
     },
   );
 
@@ -225,7 +225,7 @@ describe("groovectl CLI", () => {
     const result = await runCli(["version", "--json"]);
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
-      version: "0.2.0",
+      version: "0.3.0",
       platform: process.platform,
       arch: process.arch,
     });

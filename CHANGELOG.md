@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0 — 2026-12-25
+
+- Export a pure Web-standard `groovectl/core` subpath (`DiscogsClient`,
+  `DatabaseService`, `CollectionService`, `WantlistService`, `UserService`,
+  `MarketplaceService`, `AppError`, Zod schemas, `parseMarketplacePage`, and
+  condition normalizers) without pulling in Node-only CLI, filesystem, or OS
+  keyring dependencies—safe for Cloudflare Workers, Deno, Bun, browsers, and
+  Node.js.
+- Replace `cheerio` with `htmlparser2` and `css-select` for Marketplace HTML
+  parsing, clearing upstream production audit advisories (`parse5`, `domutils`)
+  and reducing bundle size.
+- Cancel response bodies on non-OK and `204` HTTP responses in `requestJson` to
+  avoid connection leaks in Workers/Undici runtimes, and ignore blank
+  `Retry-After` header values.
+- Tolerate blank or non-RFC `urls` entries in Discogs artist and label API
+  responses instead of failing schema validation.
+- Include `formats` in local `--query` filtering for `collection list` and
+  `wantlist list`, and require positive folder IDs (`>= 1`) for
+  `collection update`, `collection remove`, `collection note set`, and
+  `--move-to`.
+- Isolate OS keyring reads in test mode (`NODE_ENV=test` with API base URL
+  overrides or `GROOVECTL_DISABLE_KEYRING=1`) and verify `groovectl/core`
+  imports in `pnpm verify:package`.
+
 ## 0.2.0 — 2026-11-21
 
 - Add AI & automation CLI ergonomics:

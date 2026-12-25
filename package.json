@@ -1,6 +1,6 @@
 {
   "name": "groovectl",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A script-friendly Discogs CLI for exploring releases, managing your collection and wantlist, and reading Marketplace data.",
   "license": "Apache-2.0",
   "repository": {

@@ -55,11 +55,28 @@ directory is on PATH. This local installation links to the checkout, so rebuild
 with `pnpm build` after changing source code and keep the checkout in place.
 
 A built tarball can also be installed with
-`npm install -g /path/to/groovectl-0.2.0.tgz`; recipients need Node.js 24+, but
+`npm install -g /path/to/groovectl-0.3.0.tgz`; recipients need Node.js 24+, but
 do not need pnpm or a TypeScript compiler.
 
 For local development without installing, use `pnpm start -- --help` or
 `node dist/bin/groovectl.js --help` after building.
+
+## Programmatic core (`groovectl/core`)
+
+`groovectl/core` exports the pure Web-standard Discogs client, domain services,
+Zod schemas, condition normalizers, and Marketplace HTML parser without pulling
+in CLI, filesystem, or OS keyring modules—safe for Cloudflare Workers, Deno,
+Bun, browsers, and Node.js:
+
+```ts
+import { DiscogsClient, DatabaseService } from "groovectl/core";
+
+const client = new DiscogsClient({
+  token: process.env.DISCOGS_TOKEN,
+  userAgent: "MyApp/1.0 (+https://example.com)",
+});
+const release = await new DatabaseService(client).getRelease(249504, "USD");
+```
 
 ## Rename from Crateflow
 
