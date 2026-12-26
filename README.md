@@ -1,9 +1,12 @@
-# Groovectl for Discogs
+# Groovectl
 
-A script-friendly Discogs CLI for exploring releases, managing your collection
-and wantlist, and reading Marketplace data.
+**English** | [简体中文](README.zh-CN.md)
 
-> This application uses Discogs' API but is not affiliated with, sponsored or
+A script-friendly Discogs CLI and Web-standard TypeScript core
+(`groovectl/core`) for exploring releases, identifying pressings, managing your
+collection and wantlist, and working with Marketplace data.
+
+> This project uses Discogs' API but is not affiliated with, sponsored, or
 > endorsed by Discogs. "Discogs" is a trademark of Zink Media, LLC.
 
 ## Installation
@@ -437,6 +440,15 @@ The first npm publication uses interactive npm authentication. Future automated
 publishing can use npm Trusted Publishing with a specifically authorized GitHub
 workflow, without storing a long-lived npm publishing token.
 
+## Groovectl Ecosystem
+
+| Repository                                                            | Role                                                                                |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`groovectl`](https://github.com/ShiTuoCheng/groovectl)               | Discogs CLI and Web-standard TypeScript core (`groovectl/core`) _(this repository)_ |
+| [`groovectl-mcp`](https://github.com/ShiTuoCheng/groovectl-mcp)       | Remote Discogs MCP Server on Cloudflare Workers (Streamable HTTP + OAuth 2.1)       |
+| [`groovectl-skills`](https://github.com/ShiTuoCheng/groovectl-skills) | Agent Skill for operating `groovectl` via natural language                          |
+
 ## License
 
-Apache-2.0.
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for
+attribution notices.
